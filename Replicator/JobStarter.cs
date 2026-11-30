@@ -96,19 +96,17 @@ public sealed class JobStarter
 
         foreach (KeyValuePair<string, JobSchedule> kvp in jobSchedulesDict)
         {
-            //ეს მინიჭება საჭიროა იმისათვის რომ მერე მოხდეს ახალი დროის დაანგარიშება
+            //სანამ განრიგები ეშვება, ტაიმერი ამ მეთოდს თავიდან არ გამოიძახებს
             _nextJobDateTime = DateTime.MaxValue;
 
             parameters.RunAllSteps(_appName, _logger, _httpClientFactory, false, kvp.Key, _processes,
                 procLogFilesFolder);
         }
 
-        //ახალი დრო ითვლება, თუ რომელიმე განრიგი გაეშვა, ან ჯერ არაფერია დაგეგმილი
-        //(ჩართული AtStart განრიგი არ არის, ან გაშვებისას ინსტრუქციების ფაილი არ იკითხებოდა)
-        if (_nextJobDateTime == DateTime.MaxValue || _nextJobDateTime == DateTime.MinValue)
-        {
-            CalculateNextStartTime(parameters);
-        }
+        //აქ მხოლოდ მაშინ მოვდივართ, როცა არაფერია დაგეგმილი, ან დაგეგმილი დრო დადგა. ამიტომ შემდეგი გაშვების დრო ყოველთვის
+        //თავიდან ითვლება, მაშინაც, როცა გასაშვები განრიგი ვერ მოიძებნა: ჩართული AtStart განრიგი არ არის, გაშვებისას
+        //ინსტრუქციების ფაილი არ იკითხებოდა, ან დაგეგმილი განრიგი ფაილში გამორთეს ან სახელი გადაარქვეს
+        CalculateNextStartTime(parameters);
     }
 
     private void CalculateNextStartTime(ReplicatorParameters parameters)
@@ -124,8 +122,24 @@ public sealed class JobStarter
         //IEnumerable<DsJobs.JobSchedulesRow> startUpJobSchedules = ProcData.Instance.GetNotStartUpJobSchedules();
         Dictionary<string, JobSchedule> jobSchedulesDict = parameters.GetNotStartUpJobSchedules();
 
+        //ძველი დროები იშლება: გამორთული, წაშლილი ან სახელშეცვლილი განრიგის დრო აღარ უნდა დარჩეს, თორემ ხელახლა ჩართვისას
+        //განრიგი გამოტოვებულ გაშვებას დაუყოვნებლივ, დაგვიანებით გაუშვებდა
+        _nextRunDatesByScheduleNames.Clear();
+
         foreach (KeyValuePair<string, JobSchedule> kvp in jobSchedulesDict)
         {
+            string? invalidScheduleReason = GetInvalidScheduleReason(kvp.Value);
+            if (invalidScheduleReason is not null)
+            {
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Job Schedule {Key} is not planned: {InvalidScheduleReason}", kvp.Key,
+                        invalidScheduleReason);
+                }
+
+                continue;
+            }
+
             DateTime nextDateTime = RecountNextStartTime(kvp);
 
             _nextRunDatesByScheduleNames[kvp.Key] = nextDateTime;
@@ -141,11 +155,36 @@ public sealed class JobStarter
             }
         }
 
-        _nextJobDateTime = minNexStartTime;
+        //თუ დასაგეგმი არაფერია, დაგეგმილი არც არაფერია (MinValue): ტაიმერი ფაილს ყოველ წუთს თავიდან წაიკითხავს, რომ ახალი
+        //ან ხელახლა ჩართული განრიგი გადატვირთვის გარეშე დაიგეგმოს
+        _nextJobDateTime = minNexStartTime == DateTime.MaxValue ? DateTime.MinValue : minNexStartTime;
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Minimum NextStartTime for all jobs is {MinNexStartTime}", minNexStartTime);
         }
+    }
+
+    //Daily განრიგის ინტერვალები: FreqInterval დღეებშია, დღეში რამდენჯერმე გაშვებისას კი FreqSubDayInterval საათებში ან
+    //წუთებში. 0 ნულზე გაყოფას გამოიწვევდა და სერვისს გააჩერებდა, უარყოფითი კი წარსულ დროს დაგეგმავდა.
+    //null — განრიგი სწორია
+    internal static string? GetInvalidScheduleReason(JobSchedule jobSchedule)
+    {
+        if (jobSchedule.ScheduleType != EScheduleType.Daily)
+        {
+            return null;
+        }
+
+        if (jobSchedule.FreqInterval < 1)
+        {
+            return $"FreqInterval is {jobSchedule.FreqInterval}, it must be at least 1";
+        }
+
+        if (jobSchedule.DailyFrequencyType != EDailyFrequency.OccursOnce && jobSchedule.FreqSubDayInterval < 1)
+        {
+            return $"FreqSubDayInterval is {jobSchedule.FreqSubDayInterval}, it must be at least 1";
+        }
+
+        return null;
     }
 
     private static DateTime RecountNextStartTime(KeyValuePair<string, JobSchedule> kvp)
