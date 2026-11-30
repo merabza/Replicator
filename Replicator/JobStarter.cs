@@ -83,7 +83,9 @@ public sealed class JobStarter
                 procLogFilesFolder);
         }
 
-        if (_nextJobDateTime == DateTime.MaxValue)
+        //ახალი დრო ითვლება, თუ რომელიმე განრიგი გაეშვა, ან ჯერ არაფერია დაგეგმილი
+        //(ჩართული AtStart განრიგი არ არის, ან გაშვებისას ინსტრუქციების ფაილი არ იკითხებოდა)
+        if (_nextJobDateTime == DateTime.MaxValue || _nextJobDateTime == DateTime.MinValue)
         {
             CalculateNextStartTime(parameters);
         }
