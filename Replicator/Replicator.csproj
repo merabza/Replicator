@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Replicator.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Figgle.Fonts" />
     <PackageReference Include="ParametersManagement.LibParameters" />
     <PackageReference Include="ReplicatorShared.Data" />

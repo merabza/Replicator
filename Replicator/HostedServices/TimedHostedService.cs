@@ -74,7 +74,7 @@ public sealed class TimedHostedService : IHostedService, IDisposable
 
         //ჯობების ნაწილის გაშვება
         _jobStarter = new JobStarter(_application.AppName, _logger, _httpClientFactory, _processes,
-            _appSettings.InstructionsFileName);
+            _appSettings.InstructionsFileName, InstructionsFileProtection.FindProblem);
         _jobStarter.Run();
     }
 

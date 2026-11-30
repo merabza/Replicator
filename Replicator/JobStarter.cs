@@ -12,6 +12,7 @@ namespace Replicator;
 public sealed class JobStarter
 {
     private readonly string _appName;
+    private readonly Func<string, string?> _findInstructionsFileProblem;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger _logger;
     private readonly Dictionary<string, DateTime> _nextRunDatesByScheduleNames = [];
@@ -20,15 +21,17 @@ public sealed class JobStarter
     private readonly string _replicatorParametersFileName;
     private DateTime _nextJobDateTime;
 
+    //findInstructionsFileProblem: null — ინსტრუქციების ფაილის ჩატვირთვა შეიძლება, სხვაგვარად მიზეზი, რატომ არა
     // ReSharper disable once ConvertToPrimaryConstructor
     public JobStarter(string appName, ILogger logger, IHttpClientFactory httpClientFactory, IProcesses processes,
-        string replicatorParametersFileName)
+        string replicatorParametersFileName, Func<string, string?> findInstructionsFileProblem)
     {
         _appName = appName;
         _logger = logger;
         _httpClientFactory = httpClientFactory;
         _processes = processes;
         _replicatorParametersFileName = replicatorParametersFileName;
+        _findInstructionsFileProblem = findInstructionsFileProblem;
         _parLoader = new ParametersLoader<ReplicatorParameters>();
     }
 
@@ -44,6 +47,23 @@ public sealed class JobStarter
 
     private void FindRunStartUpJobs(bool byTime)
     {
+        //ინსტრუქციების ფაილი განსაზღვრავს, რას უშვებს Replicator. root-ით მუშაობისას ის მხოლოდ მაშინ იკითხება, როცა მისი
+        //შეცვლა მხოლოდ root-ს შეუძლია (InstructionsFileProtection). სხვაგვარად ცდა ყოველ წუთს მეორდება
+        string? instructionsFileProblem = _findInstructionsFileProblem(_replicatorParametersFileName);
+        if (instructionsFileProblem is not null)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(
+                    "Instructions file {InstructionsFileName} is not loaded and jobs are not started: " +
+                    "{InstructionsFileProblem}. The file and all its parent folders must be owned by root, " +
+                    "must not be symbolic links and must not be writable by group or others",
+                    _replicatorParametersFileName, instructionsFileProblem);
+            }
+
+            return;
+        }
+
         _parLoader.TryLoadParameters(_replicatorParametersFileName);
         var parameters = (ReplicatorParameters?)_parLoader.Par;
         if (parameters == null)

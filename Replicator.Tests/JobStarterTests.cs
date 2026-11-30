@@ -20,10 +20,13 @@ public sealed class JobStarterTests : IDisposable
     private const string AtStartScheduleName = "AtStart";
     private const string OnceScheduleName = "Once";
     private const string StepName = "Step";
+    private const string NotProtectedProblem = "/home/merab is owned by uid 1000, not by root";
 
-    //JobStarter-ის ლოგის პარამეტრები: გამოთვლილი შემდეგი გაშვების დრო და დრო, რომელსაც ტაიმერი ელოდება
+    //JobStarter-ის ლოგის პარამეტრები: გამოთვლილი შემდეგი გაშვების დრო, დრო, რომელსაც ტაიმერი ელოდება, და მიზეზი,
+    //რის გამოც ინსტრუქციების ფაილი არ ჩაიტვირთა
     private const string PlannedTimeKey = "MinNexStartTime";
     private const string AwaitedTimeKey = "_nextJobDateTime";
+    private const string InstructionsFileProblemKey = "InstructionsFileProblem";
 
     //ერთჯერადი განრიგის დრო ყოველთვის მომავალშია, ამიტომ დაგეგმილი დრო ზუსტად ეს უნდა იყოს
     private static readonly DateTime OnceStartTime = DateTime.Today.AddDays(2).Add(new TimeSpan(10, 30, 0));
@@ -33,6 +36,9 @@ public sealed class JobStarterTests : IDisposable
     private readonly ProcessManager _processManager;
     private readonly Mock<IProcesses> _processes = new();
     private readonly string _rootFolder;
+
+    //ინსტრუქციების ფაილის დაცვის შემოწმების პასუხი: null — ფაილი დაცულია
+    private string? _instructionsFileProblem;
 
     public JobStarterTests()
     {
@@ -101,12 +107,56 @@ public sealed class JobStarterTests : IDisposable
         Assert.Equal(OnceStartTime, Assert.Single(GetLoggedValues<DateTime>(LogLevel.Information, AwaitedTimeKey)));
     }
 
+    //ფაილი არ იკითხება, AtStart არ ეშვება და არაფერი იგეგმება. შემოწმება ყოველ წუთს მეორდება
+    [Fact]
+    public void Run_WhenInstructionsFileIsNotProtected_LogsErrorAndRunsNoJobs()
+    {
+        // Arrange
+        WriteInstructions(true);
+        _instructionsFileProblem = NotProtectedProblem;
+        JobStarter sut = CreateSut();
+
+        // Act
+        sut.Run();
+        sut.DoTimerEventAnswer();
+
+        // Assert
+        _processes.Verify(p => p.GetNewProcessManager(), Times.Never);
+        Assert.Empty(GetLoggedValues<DateTime>(LogLevel.Information, PlannedTimeKey));
+        Assert.Equal([NotProtectedProblem, NotProtectedProblem],
+            GetLoggedValues<string>(LogLevel.Error, InstructionsFileProblemKey));
+    }
+
+    [Fact]
+    public void DoTimerEventAnswer_WhenInstructionsFileBecomesProtected_PlansTimeBasedSchedule()
+    {
+        // Arrange
+        WriteInstructions(true);
+        _instructionsFileProblem = NotProtectedProblem;
+        JobStarter sut = CreateSut();
+        sut.Run();
+        _instructionsFileProblem = null;
+
+        // Act
+        sut.DoTimerEventAnswer();
+
+        // Assert
+        Assert.Equal(OnceStartTime, Assert.Single(GetLoggedValues<DateTime>(LogLevel.Information, PlannedTimeKey)));
+    }
+
     // ---------- Helpers ----------
 
     private JobStarter CreateSut()
     {
         return new JobStarter(AppName, _logger.Object, Mock.Of<IHttpClientFactory>(), _processes.Object,
-            _instructionsFileName);
+            _instructionsFileName, FindInstructionsFileProblem);
+    }
+
+    //ინსტრუქციების ფაილის დაცვის შემოწმების შემცვლელი. მოწმდება სწორედ ის ფაილი, რომელიც უნდა ჩაიტვირთოს
+    private string? FindInstructionsFileProblem(string fileName)
+    {
+        Assert.Equal(_instructionsFileName, fileName);
+        return _instructionsFileProblem;
     }
 
     private void WriteInstructions(bool withAtStartSchedule)
