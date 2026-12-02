@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="ParametersManagement.LibParameters" Version="1.0.9831.30410" />
-    <PackageVersion Include="ReplicatorShared.Data" Version="1.0.9831.30530" />
+    <PackageVersion Include="ReplicatorShared.Data" Version="1.0.9832.22576" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.35.0.4138" />
     <PackageVersion Include="Figgle.Fonts" Version="0.6.6" />
     <PackageVersion Include="SystemTools.BackgroundTasks" Version="1.0.9830.30861" />
