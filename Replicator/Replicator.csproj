@@ -14,7 +14,7 @@
   <ItemGroup>
     <PackageReference Include="Figgle.Fonts" />
     <PackageReference Include="ParametersManagement.LibParameters" />
-    <ProjectReference Include="..\..\ReplicatorShared\ReplicatorShared.Data\ReplicatorShared.Data.csproj" />
+    <PackageReference Include="ReplicatorShared.Data" />
     <PackageReference Include="SystemTools.BackgroundTasks" />
     <PackageReference Include="WebSystemTools.ApiExceptionHandler" />
     <PackageReference Include="WebSystemTools.SerilogLogger" />
