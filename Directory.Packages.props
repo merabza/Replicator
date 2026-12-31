@@ -4,16 +4,16 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="ParametersManagement.LibParameters" Version="1.0.9854.23574" />
-    <PackageVersion Include="ReplicatorShared.Data" Version="1.0.9861.3087" />
+    <PackageVersion Include="ParametersManagement.LibParameters" Version="1.0.9862.1885" />
+    <PackageVersion Include="ReplicatorShared.Data" Version="1.0.9862.1948" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
     <PackageVersion Include="Figgle.Fonts" Version="0.6.6" />
-    <PackageVersion Include="SystemTools.BackgroundTasks" Version="1.0.9854.23417" />
-    <PackageVersion Include="WebSystemTools.ApiExceptionHandler" Version="1.0.9854.23682" />
-    <PackageVersion Include="WebSystemTools.SerilogLogger" Version="1.0.9854.23682" />
-    <PackageVersion Include="WebSystemTools.SwaggerTools" Version="1.0.9854.23682" />
-    <PackageVersion Include="WebSystemTools.TestToolsApi" Version="1.0.9854.23682" />
-    <PackageVersion Include="WebSystemTools.WindowsServiceTools" Version="1.0.9854.23682" />
+    <PackageVersion Include="SystemTools.BackgroundTasks" Version="1.0.9862.1783" />
+    <PackageVersion Include="WebSystemTools.ApiExceptionHandler" Version="1.0.9862.1959" />
+    <PackageVersion Include="WebSystemTools.SerilogLogger" Version="1.0.9862.1959" />
+    <PackageVersion Include="WebSystemTools.SwaggerTools" Version="1.0.9862.1959" />
+    <PackageVersion Include="WebSystemTools.TestToolsApi" Version="1.0.9862.1959" />
+    <PackageVersion Include="WebSystemTools.WindowsServiceTools" Version="1.0.9862.1959" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
